@@ -859,7 +859,7 @@ function renderLanding(version: string, releases: Release[]): string {
   <section>
     <div class="wrap">
       <span class="eyebrow">시작하기</span>
-      <h2>세 단계로 시작합니다</h2>
+      <h2>세 단계 시작 방법</h2>
       <div class="grid g3">
         <div class="card"><span class="num">1</span>
           <h3>API 키 입력</h3>
@@ -909,7 +909,7 @@ function renderLanding(version: string, releases: Release[]): string {
   <section>
     <div class="wrap">
       <span class="eyebrow">차이점</span>
-      <h2>앱 하나만 설치하면 됩니다</h2>
+      <h2>가상 오디오 장치 없이 앱 하나로 설치 완료</h2>
       <p class="lead">시스템 소리를 캡처하려고 가상 오디오 장치를 설치하거나 출력 장치를 바꿀 필요가 없습니다.</p>
       <div class="tbl-wrap">
         <table>
@@ -929,7 +929,7 @@ function renderLanding(version: string, releases: Release[]): string {
   <section id="cost" class="alt-bg">
     <div class="wrap">
       <span class="eyebrow">비용</span>
-      <h2>앱은 무료, 번역 요금은 본인 API 키로 결제</h2>
+      <h2>무료 앱, 번역 요금은 본인 API 키 기준</h2>
       <p class="lead">별도 결제나 구독이 없습니다. 번역에 쓰는 Google Gemini 또는 Soniox API 요금만 직접 발급받은 키 기준으로 청구됩니다.</p>
       <div class="note">
         <p><strong>1시간 어림</strong>: 앱 설정 화면 기준으로 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다.</p>
@@ -957,7 +957,7 @@ function renderLanding(version: string, releases: Release[]): string {
   <section id="faq" class="alt-bg">
     <div class="wrap">
       <span class="eyebrow">자주 묻는 질문</span>
-      <h2>설치 전에 확인하실 내용</h2>
+      <h2>설치 전 확인 사항</h2>
       <div style="margin-top:30px">
       ${faqHtml}
       </div>
@@ -978,7 +978,7 @@ function renderLanding(version: string, releases: Release[]): string {
 
   <section id="download" class="final">
     <div class="wrap">
-      <h2>지금 내려받아 사용해 보세요</h2>
+      <h2>최신 버전 내려받기</h2>
       <p class="lead" style="margin:0 auto">설치 후 API 키만 입력하면 됩니다. 회원가입과 결제 정보 입력이 없습니다.</p>
       <div class="dl-row">
         <a class="btn-dl mac" href="/download/mac">${dlIcon}macOS용 내려받기</a>

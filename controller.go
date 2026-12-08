@@ -186,7 +186,7 @@ type Controller struct {
 // newController creates a controller with default language/model settings.
 func newController() *Controller {
 	return &Controller{
-		model:    config.GeminiModel,
+		model:    "", // Gemini 모델 설정값. 빈 값 = 자동(최신).
 		target:   config.DefaultTargetLanguage,
 		source:   config.DefaultSourceLanguage,
 		sel:      audio.Selection{Mode: audio.SelectAuto},
@@ -240,10 +240,8 @@ func (c *Controller) start(ctx context.Context, flags controllerFlags) {
 	c.apiKey, c.apiKeyErr = key, err
 	c.settings = settings
 	c.cacheAudioBoundary(settings) // 오디오 경로용 lock-free 캐시.
-	// 설정에서 모델을 초기화한다(소프트코딩 오버라이드; 비면 상수 폴백 유지).
-	if settings.Model.ID != "" {
-		c.model = settings.Model.ID
-	}
+	// 설정에서 Gemini 모델을 초기화한다. 비면 자동(연결할 때 목록의 최신 모델).
+	c.model = geminiPinnedModel(settings)
 	// 설정에서 언어/입력/원문을 초기화한다.
 	if settings.Language.Target != "" {
 		c.target = settings.Language.Target
@@ -533,6 +531,7 @@ func (c *Controller) reloadSettings() {
 	prevRecDir := c.settings.Recording.Directory
 	c.settings = s
 	c.cacheAudioBoundary(s) // 오디오 경로용 lock-free 캐시(설정 변경 즉시 반영).
+	c.model = geminiPinnedModel(s)
 	c.target = s.Language.Target
 	c.source = s.Language.Source
 	c.showSource = s.Language.ShowSource
@@ -1576,6 +1575,7 @@ func (c *Controller) SaveSettings(s config.Settings) error {
 	prevRecDir := c.settings.Recording.Directory
 	c.settings = s
 	c.cacheAudioBoundary(s) // 오디오 경로용 lock-free 캐시(설정 변경 즉시 반영).
+	c.model = geminiPinnedModel(s)
 	c.target = s.Language.Target
 	c.source = s.Language.Source
 	c.showSource = s.Language.ShowSource
@@ -1685,6 +1685,10 @@ func settingsInputFromSelection(sel audio.Selection) config.InputSettings {
 // 빈 필수값은 기본값으로 되돌린다. 자막 색 등 형식 검증은 최소로 유지(후속 웨이브에서 강화).
 func normalizeSettings(s config.Settings) config.Settings {
 	def := config.DefaultSettings()
+	// 1.11.0 까지는 사용자가 고르지 않아도 3.5 프리뷰가 저장됐다. 고를 수단이 없던 값이므로 자동으로 본다.
+	if strings.TrimSpace(s.Model.ID) == config.LegacyGeminiModel {
+		s.Model.ID = ""
+	}
 	if strings.TrimSpace(s.Language.Target) == "" {
 		s.Language.Target = def.Language.Target
 	}
@@ -2040,7 +2044,7 @@ type hudPayload struct {
 	// 발견하면 HUD에 클릭 가능한 "업데이트 vX.Y.Z" 배지를 띄운다(클릭 → 설치).
 	UpdateAvailable bool   `json:"updateAvailable"`
 	UpdateVersion   string `json:"updateVersion"`
-	// ModelLabel 은 지금 쓰는 번역 엔진의 짧은 이름이다("Gemini 3.5" | "Soniox").
+	// ModelLabel 은 지금 쓰는 번역 엔진의 짧은 이름이다("Gemini" | "Soniox").
 	// 엔진을 바꿀 수 있게 되면서, 지금 어느 쪽으로 번역 중인지 제어 HUD에서 바로 보이게 한다.
 	ModelLabel string `json:"modelLabel"`
 }

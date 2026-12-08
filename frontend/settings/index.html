@@ -327,6 +327,8 @@
           <div class="sectitle">모델 선택</div>
           <div class="group">
             <div class="row"><span class="lbl">번역 모델</span><select id="selModel"></select></div>
+            <div class="row hidden" id="rowGmModel"><span class="lbl">Gemini 모델</span><select id="selGmModel"><option value="">자동 (최신 모델)</option></select></div>
+            <div class="row hidden" id="rowGmModelCap"><span class="cap" id="gmModelCap">자동으로 두면 번역을 시작할 때 Google이 제공하는 가장 새 번역 모델을 씁니다.</span></div>
             <div class="row hidden" id="rowSxModel"><span class="lbl">Soniox 모델</span><select id="selSxModel"><option value="">자동 (최신 모델)</option></select></div>
             <div class="row hidden" id="rowSxModelCap"><span class="cap" id="sxModelCap">자동으로 두면 번역을 시작할 때 Soniox가 제공하는 가장 새 모델을 씁니다.</span></div>
             <div class="row"><span class="cap">번역 중 모델을 바꾸면 즉시 재연결되어 적용됩니다. 준비 중 모델은 선택해도 동작하지 않습니다.</span></div>
@@ -825,7 +827,7 @@
       }
       const ENGINE_INFO = {
         gemini: {
-          summary: "Gemini 3.5 Live Translate · 말을 듣고 번역 음성과 자막을 함께 만듭니다.",
+          summary: "Gemini Live Translate · 말을 듣고 번역 음성과 자막을 함께 만듭니다.",
           audio: "지원", speaker: "추정 (소리가 쉬는 간격으로 판단)", lang: "없음",
           glossary: "없음", price: "약 2.2달러", key: "Gemini 키 필요",
         },
@@ -854,6 +856,55 @@
         $("rowSxModel").classList.toggle("hidden", !sx);
         $("rowSxModelCap").classList.toggle("hidden", !sx);
         if (sx && !sxModelsLoaded) loadSxModels();
+        $("rowGmModel").classList.toggle("hidden", sx);
+        $("rowGmModelCap").classList.toggle("hidden", sx);
+        if (!sx && !gmModelsLoaded) loadGmModels();
+      }
+
+      // ---- Gemini 모델 목록 ----
+      // 목록은 Google 모델 목록 API에서 이름에 live-translate가 들어간 Live API 모델만 받아 온다(키 필요).
+      // 값 ""은 자동(번역 시작 때 가장 새 모델). 1.11.0까지 기본으로 저장되던 3.5 프리뷰 값도 자동으로 본다.
+      const GM_LEGACY_DEFAULT = "models/gemini-3.5-live-translate-preview";
+      let gmModelsLoaded = false, gmModelList = null;
+      function currentGmModel() {
+        const v = (S && S.model && S.model.id) || "";
+        return v === GM_LEGACY_DEFAULT ? "" : v;
+      }
+      function gmShort(id) { return String(id || "").replace(/^models\//, ""); }
+      function renderGmModels() {
+        const sel = $("selGmModel"), cur = currentGmModel();
+        const list = (gmModelList && gmModelList.models) || [];
+        const latest = gmModelList && gmModelList.latest;
+        sel.innerHTML = "";
+        const auto = document.createElement("option");
+        auto.value = "";
+        auto.textContent = latest ? "자동 (최신 모델: " + gmShort(latest) + ")" : "자동 (최신 모델)";
+        sel.appendChild(auto);
+        for (const m of list) {
+          const o = document.createElement("option");
+          o.value = m.id;
+          o.textContent = (m.name && m.name !== gmShort(m.id)) ? m.name + " (" + gmShort(m.id) + ")" : gmShort(m.id);
+          sel.appendChild(o);
+        }
+        if (cur && !list.some(m => m.id === cur)) {
+          const o = document.createElement("option");
+          o.value = cur;
+          o.textContent = gmShort(cur) + (list.length ? " (목록에 없음, 시작할 때 최신 모델로 대체)" : "");
+          sel.appendChild(o);
+        }
+        sel.value = cur;
+        const cap = $("gmModelCap");
+        if (gmModelList && gmModelList.error) cap.textContent = gmModelList.error + ". 자동으로 두면 번역을 시작할 때 가장 새 모델을 씁니다.";
+        else cap.textContent = "자동으로 두면 번역을 시작할 때 Google이 제공하는 가장 새 번역 모델을 씁니다. 특정 모델로 고정하려면 목록에서 고르세요.";
+      }
+      async function loadGmModels() {
+        const a = api(); if (!a || !a.GeminiModels) return;
+        gmModelsLoaded = true;
+        $("gmModelCap").textContent = "모델 목록을 불러오는 중입니다.";
+        try { gmModelList = await a.GeminiModels(); }
+        catch (_) { gmModelList = { models: [], latest: "", error: "모델 목록을 불러오지 못했습니다" }; }
+        if (gmModelList && gmModelList.error) gmModelsLoaded = false;
+        renderGmModels();
       }
 
       // ---- Soniox 모델 목록 ----
@@ -951,6 +1002,7 @@
         for (const t of (sx.translationTerms || [])) addPairRow(t.source, t.target);
         renderSxBudget(sx);
         renderSxModels();
+        renderGmModels();
       }
       function sxTokens(sx) {
         let n = estimateTokens(sx.context || "");
@@ -1010,6 +1062,13 @@
           if (!S.model) S.model = {};
           S.model.engine = $("selModel").value === "soniox" ? "soniox" : "gemini";
           renderEngineUI();
+          commit();
+        });
+        $("selGmModel").addEventListener("change", () => {
+          if (!S) return;
+          if (!S.model) S.model = {};
+          S.model.id = $("selGmModel").value;
+          renderGmModels();
           commit();
         });
         $("selSxModel").addEventListener("change", () => {
@@ -1706,7 +1765,7 @@
         });
         $("btnSaveKey").addEventListener("click", async () => {
           const a = api(); if (!a) return;
-          try { await a.SaveAPIKey($("inKey").value); $("inKey").value = ""; $("keyMsg").textContent = "키를 저장했습니다."; testState = "idle"; renderTestStatus(); await refreshKeyState(); }
+          try { await a.SaveAPIKey($("inKey").value); $("inKey").value = ""; $("keyMsg").textContent = "키를 저장했습니다."; testState = "idle"; renderTestStatus(); await refreshKeyState(); loadGmModels(); }
           catch (e) { $("keyMsg").textContent = "키 저장에 실패했습니다."; }
         });
         $("btnDeleteKey").addEventListener("click", async () => {

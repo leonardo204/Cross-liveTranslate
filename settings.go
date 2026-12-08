@@ -30,6 +30,7 @@ import (
 	"cross-livetranslate/internal/audio"
 	"cross-livetranslate/internal/config"
 	"cross-livetranslate/internal/display"
+	"cross-livetranslate/internal/gemini"
 	"cross-livetranslate/internal/ipc"
 	"cross-livetranslate/internal/permission"
 	"cross-livetranslate/internal/reveal"
@@ -287,7 +288,7 @@ func (s *SettingsAPI) Models() []ModelInfo {
 	return []ModelInfo{
 		{
 			ID:              config.EngineGemini,
-			Name:            "Gemini 3.5 Live Translate",
+			Name:            "Gemini Live Translate",
 			Engine:          "geminiLive",
 			ModelIdentifier: config.GeminiModel,
 		},
@@ -298,6 +299,29 @@ func (s *SettingsAPI) Models() []ModelInfo {
 			ModelIdentifier: soniox.DefaultModel,
 		},
 	}
+}
+
+// GeminiModelList 는 설정 창 "Gemini 모델" 목록이다(필드 뜻은 SonioxModelList 와 같다).
+type GeminiModelList struct {
+	Models []gemini.ModelEntry `json:"models"`
+	Latest string              `json:"latest"`
+	Error  string              `json:"error"`
+}
+
+// GeminiModels fetches the Live translate model list with the stored Gemini key.
+// 실패해도 오류를 던지지 않고 Error 에 사람이 읽을 문장을 담는다(키 비포함).
+func (s *SettingsAPI) GeminiModels() GeminiModelList {
+	key, err := config.EngineAPIKey(config.EngineGemini)
+	if err != nil || strings.TrimSpace(key) == "" {
+		return GeminiModelList{Latest: config.GeminiModel, Error: "Gemini 키를 저장하면 모델 목록을 불러옵니다"}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	models, err := gemini.FetchTranslateModels(ctx, key)
+	if err != nil {
+		return GeminiModelList{Latest: config.GeminiModel, Error: "모델 목록을 불러오지 못했습니다(네트워크나 키를 확인하세요)"}
+	}
+	return GeminiModelList{Models: models, Latest: gemini.LatestModel(models)}
 }
 
 // SonioxModelList 는 설정 창 "Soniox 모델" 목록이다.

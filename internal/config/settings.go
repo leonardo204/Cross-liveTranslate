@@ -32,10 +32,10 @@ var configDirOverride string
 // ModelSettings holds 번역 엔진 선택 + Gemini 모델 식별자(소프트코딩 오버라이드).
 //
 //	Engine — "gemini"(기본) | "soniox". 설정 창 모델 탭에서 고른다.
-//	ID     — Gemini 모델 식별자. 비면 config.GeminiModel 기본값(settings.json 직접 편집).
+//	ID     — Gemini 모델 식별자. 비면 자동(모델 목록의 최신 번역 모델). 설정 창 모델 탭에서 고른다.
 type ModelSettings struct {
 	Engine string `json:"engine"`
-	ID     string `json:"id"` // Gemini 모델 식별자(models/...). ""이면 GeminiModel 기본값 사용.
+	ID     string `json:"id"` // Gemini 모델 식별자(models/...). ""이면 자동(최신).
 }
 
 // TranslationTerm 은 용어집의 "정해 둔 번역" 한 쌍이다(원문 → 번역).
@@ -275,7 +275,7 @@ func DefaultSettings() Settings {
 		SchemaVersion: CurrentSchemaVersion,
 		Model: ModelSettings{
 			Engine: EngineGemini, // 기본 엔진은 지금까지와 같다.
-			ID:     GeminiModel,  // 폴백 기본값 = 상수. settings.json에서 덮어써 모델 교체.
+			ID:     "",           // 빈 값 = 자동(모델 목록의 최신 번역 모델).
 		},
 		Language: LanguageSettings{
 			Target:     DefaultTargetLanguage, // "ko" (AppConfig.defaultTargetLanguageCode)

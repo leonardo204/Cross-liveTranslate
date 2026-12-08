@@ -24,7 +24,6 @@ import (
 	"github.com/gorilla/websocket"
 
 	"cross-livetranslate/internal/audio"
-	"cross-livetranslate/internal/config"
 	"cross-livetranslate/internal/pipeline"
 	"cross-livetranslate/internal/txlog"
 )
@@ -79,9 +78,7 @@ type Client struct {
 
 // NewClient constructs an unstarted Client.
 func NewClient(cfg Config) *Client {
-	if cfg.Model == "" {
-		cfg.Model = config.GeminiModel
-	}
+	// cfg.Model 이 비면 자동(최신)이다. 실제 모델은 runLoop 시작 때 ResolveModel 로 정한다.
 	return &Client{cfg: cfg}
 }
 
@@ -154,6 +151,16 @@ const (
 func (c *Client) runLoop() {
 	defer c.wg.Done()
 	defer close(c.events)
+
+	// 연결할 모델을 한 번 정한다. 목록 조회가 늦어도 번역 시작이 오래 막히지 않게 짧게 기다린다.
+	// c.cfg.Model 은 이 goroutine(runLoop → connectOnce)에서만 읽는다.
+	rctx, rcancel := context.WithTimeout(c.ctx, 5*time.Second)
+	pinned := c.cfg.Model
+	model, note := ResolveModel(rctx, c.cfg.APIKey, pinned)
+	rcancel()
+	c.cfg.Model = model
+	log.Printf("[gemini] 모델 결정 model=%s 설정=%q — %s", model, pinned, note)
+	txlog.Logf("gemini.conn", "모델 결정 model=%s 설정=%q — %s", model, pinned, note)
 
 	for {
 		if c.ctx.Err() != nil {

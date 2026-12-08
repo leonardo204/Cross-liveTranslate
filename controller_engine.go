@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"cross-livetranslate/internal/config"
+	"cross-livetranslate/internal/gemini"
 	"cross-livetranslate/internal/pipeline"
 	"cross-livetranslate/internal/soniox"
 	"cross-livetranslate/internal/subtitle"
@@ -111,5 +112,14 @@ func engineShortLabel(engine string) string {
 	if engine == config.EngineSoniox {
 		return "Soniox"
 	}
-	return "Gemini 3.5"
+	return "Gemini"
+}
+
+// geminiPinnedModel returns the Gemini model the user picked ("" = 자동, 최신).
+func geminiPinnedModel(s config.Settings) string {
+	id := gemini.NormalizeModelID(s.Model.ID)
+	if id == config.LegacyGeminiModel {
+		return ""
+	}
+	return id
 }

@@ -18,11 +18,15 @@ import (
 //   DefaultTargetLanguage ← AppConfig.defaultTargetLanguageCode ("ko")
 
 const (
-	// GeminiModel is the Gemini Live Translate 모델 식별자.
+	// GeminiModel is the Gemini Live Translate 기본 모델 식별자.
 	//
-	// 원본 값(AppConfig.swift / Resources/models.json). **프리뷰 모델명은 변동 가능**하므로
-	// 서버가 거부(404/모델 없음)하면 최신 프리뷰 식별자로 갱신할 것.
-	GeminiModel = "models/gemini-3.5-live-translate-preview"
+	// 실제로 쓸 모델은 연결할 때 모델 목록(GET /v1beta/models)에서 고른다(internal/gemini/models.go).
+	// 이 값은 목록을 받지 못했을 때만 쓴다.
+	GeminiModel = "models/gemini-4-live-translate"
+
+	// LegacyGeminiModel 은 1.11.0 까지의 기본값이다. 예전 settings.json 에는 사용자가 고르지
+	// 않았어도 이 값이 저장돼 있으므로, 이 값은 "자동"으로 본다(normalizeSettings).
+	LegacyGeminiModel = "models/gemini-3.5-live-translate-preview"
 
 	// DefaultTargetLanguage is the 기본 번역 대상 언어(BCP-47).
 	DefaultTargetLanguage = "ko"

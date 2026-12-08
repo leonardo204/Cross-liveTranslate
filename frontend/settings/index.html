@@ -358,6 +358,7 @@
           <div class="sectitle">용어집</div>
           <div class="group">
             <div class="row"><span class="cap">회의에서 자주 나오는 이름과 용어를 미리 알려 주면 받아쓰기와 번역이 정확해집니다. 번역 중에 바꾸면 곧바로 다시 연결해 반영합니다.</span></div>
+            <div class="row hidden" id="rowGlossaryGmNote"><span class="cap">Gemini는 이 내용을 번역 지시로 받습니다. 정해 둔 번역을 대부분 따르지만 가끔 지키지 못할 수 있습니다.</span></div>
             <div class="row col">
               <div class="line"><span class="lbl">회의 설명</span></div>
               <textarea id="taSxContext" rows="3" placeholder="예: Telecom Italia와 셋톱박스·앱 개발 일정을 맞추는 회의입니다. 존댓말로 번역해 주세요."></textarea>
@@ -829,7 +830,7 @@
         gemini: {
           summary: "Gemini Live Translate · 말을 듣고 번역 음성과 자막을 함께 만듭니다.",
           audio: "지원", speaker: "추정 (소리가 쉬는 간격으로 판단)", lang: "없음",
-          glossary: "없음", price: "약 2.2달러", key: "Gemini 키 필요",
+          glossary: "지원 (번역 지시문으로 전달)", price: "약 2.2달러", key: "Gemini 키 필요",
         },
         soniox: {
           summary: "Soniox 실시간 번역 · 받아쓰기와 번역을 글자로 돌려줍니다. 말한 사람과 언어를 구분하고 용어집을 씁니다.",
@@ -848,7 +849,9 @@
         $("infoPrice").textContent = info.price;
         $("infoKey").textContent = info.key;
         $("secSoniox").classList.toggle("hidden", !sx);
-        $("secGlossary").classList.toggle("hidden", !sx);
+        // 용어집은 두 엔진이 같이 쓴다. Soniox는 context로, Gemini는 번역 지시문(systemInstruction)으로 보낸다.
+        $("secGlossary").classList.remove("hidden");
+        $("rowGlossaryGmNote").classList.toggle("hidden", sx);
         $("rowEngineSxNote").classList.toggle("hidden", !sx);
         $("grpEngineCut").classList.toggle("dimmed", sx);
         $("tgPlayback").disabled = sx;

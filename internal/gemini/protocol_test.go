@@ -2,6 +2,7 @@ package gemini
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -232,5 +233,17 @@ func TestServerMessage_Dispatch(t *testing.T) {
 			}
 			tc.verify(t, m)
 		})
+	}
+}
+
+// 번역 지시문은 setup.systemInstruction.parts[0].text 로 들어가고, 비면 키가 없다.
+func TestSetupInstruction(t *testing.T) {
+	raw, _ := json.Marshal(BuildSetup("m", "ko", "", false, "").WithInstruction("Always translate \"slide\" as \"발표 자료\"."))
+	if !strings.Contains(string(raw), `"systemInstruction":{"parts":[{"text":"Always translate \"slide\" as \"발표 자료\"."}]}`) {
+		t.Fatalf("instruction missing: %s", raw)
+	}
+	raw, _ = json.Marshal(BuildSetup("m", "ko", "", false, "").WithInstruction(""))
+	if strings.Contains(string(raw), "systemInstruction") {
+		t.Fatalf("empty instruction must be omitted: %s", raw)
 	}
 }

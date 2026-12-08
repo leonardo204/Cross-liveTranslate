@@ -304,6 +304,8 @@ func (c *Controller) start(ctx context.Context, flags controllerFlags) {
 			TargetLanguage:            cfg.TargetLanguage,
 			SourceLanguage:            cfg.SourceLanguage,
 			RequestInputTranscription: cfg.ShowSource,
+			// 용어집(회의 설명·단어·정해 둔 번역)은 Soniox와 같은 설정을 번역 지시문으로 바꿔 보낸다.
+			SystemInstruction: geminiInstruction(soniox),
 			// 재생이 켜질 때만 서버가 24kHz PCM을 생성/전송한다(EmitOutputAudio).
 			EmitOutputAudio: cfg.EmitOutputAudio,
 		}), nil

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"cross-livetranslate/internal/config"
@@ -50,15 +51,56 @@ func cleanList(in []string) []string {
 	return out
 }
 
-// sonioxFingerprint returns a short hash of the Soniox options (Gemini면 빈 문자열).
+// sonioxFingerprint returns a short hash of the engine options that need a reconnect.
+// Soniox 는 설정 묶음 전체, Gemini 는 용어집(회의 설명·단어·정해 둔 번역)만 본다.
 // ProviderConfig 비교용이라 내용을 담지 않고 지문만 담는다(로그에 용어집이 새지 않게).
 func sonioxFingerprint(engine string, s config.SonioxSettings) string {
-	if engine != config.EngineSoniox {
-		return ""
+	var b []byte
+	if engine == config.EngineSoniox {
+		b, _ = json.Marshal(s)
+	} else {
+		ins := geminiInstruction(s)
+		if ins == "" {
+			return ""
+		}
+		b = []byte(ins)
 	}
-	b, _ := json.Marshal(s)
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:8])
+}
+
+// geminiInstruction turns the shared glossary into a Gemini Live Translate system instruction.
+// 비어 있으면 "". 공식 문서가 권하는 범위(용어·말투·회의 설명)만 담고, 출력 형식이나 번역 외
+// 작업은 지시하지 않는다(그런 지시는 무시되거나 번역 품질을 떨어뜨린다고 문서에 적혀 있다).
+func geminiInstruction(s config.SonioxSettings) string {
+	ctx := strings.TrimSpace(s.Context)
+	terms := cleanList(s.Terms)
+	var pairs []string
+	for _, t := range s.TranslationTerms {
+		src, dst := strings.TrimSpace(t.Source), strings.TrimSpace(t.Target)
+		if src == "" || dst == "" {
+			continue
+		}
+		pairs = append(pairs, fmt.Sprintf("- Always translate %q as %q.", src, dst))
+	}
+	if ctx == "" && len(terms) == 0 && len(pairs) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("You are interpreting a live meeting.")
+	if ctx != "" {
+		b.WriteString("\nMeeting context: ")
+		b.WriteString(ctx)
+	}
+	if len(pairs) > 0 {
+		b.WriteString("\nGlossary:\n")
+		b.WriteString(strings.Join(pairs, "\n"))
+	}
+	if len(terms) > 0 {
+		b.WriteString("\nNames and terms that appear in this meeting (recognize and spell them exactly as written; keep proper names untranslated): ")
+		b.WriteString(strings.Join(terms, ", "))
+	}
+	return b.String()
 }
 
 // speakerLabel renders 원문 줄 앞의 화자·언어 표시: "화자 2 · IT".

@@ -13,8 +13,11 @@ type SetupMessage struct {
 
 // Setup mirrors the verified setup payload. 필드 순서는 무관(JSON object).
 type Setup struct {
-	Model            string           `json:"model"`
-	GenerationConfig GenerationConfig `json:"generationConfig"`
+	Model string `json:"model"`
+	// SystemInstruction: 번역 지시문(용어집·말투·회의 설명). 비면 키 생략. 연결할 때만 줄 수 있고
+	// 번역 중에는 바꿀 수 없다(바꾸려면 다시 연결). Live Translate 공식 문서 "System instructions".
+	SystemInstruction *Content         `json:"systemInstruction,omitempty"`
+	GenerationConfig  GenerationConfig `json:"generationConfig"`
 	// InputAudioTranscription: nil이면 키 생략(공식 translate 예제와 동일). "원문 동시 표시" 시에만 {}.
 	InputAudioTranscription *EmptyConfig `json:"inputAudioTranscription,omitempty"`
 	// OutputAudioTranscription: 자막 본문 경로 — 항상 {}.
@@ -58,6 +61,24 @@ type AutomaticActivityDetection struct {
 // SessionResumptionConfig carries the 재개 핸들. Handle 빈 문자열이면 키 생략 → {}.
 type SessionResumptionConfig struct {
 	Handle string `json:"handle,omitempty"`
+}
+
+// Content is {parts:[{text}]} (systemInstruction 본문).
+type Content struct {
+	Parts []TextPart `json:"parts"`
+}
+
+// TextPart is a single text part.
+type TextPart struct {
+	Text string `json:"text"`
+}
+
+// WithInstruction returns m with systemInstruction set (빈 문자열이면 그대로).
+func (m SetupMessage) WithInstruction(text string) SetupMessage {
+	if text != "" {
+		m.Setup.SystemInstruction = &Content{Parts: []TextPart{{Text: text}}}
+	}
+	return m
 }
 
 // EmptyConfig encodes as {} (inputAudioTranscription / outputAudioTranscription 본문).

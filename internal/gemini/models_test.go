@@ -40,8 +40,8 @@ func TestParseTranslateModels(t *testing.T) {
 
 func TestNormalizeModelID(t *testing.T) {
 	cases := map[string]string{
-		"":                        "",
-		"gemini-4-live-translate": "models/gemini-4-live-translate",
+		"":                                 "",
+		"gemini-4-live-translate":          "models/gemini-4-live-translate",
 		" models/gemini-4-live-translate ": "models/gemini-4-live-translate",
 	}
 	for in, w := range cases {

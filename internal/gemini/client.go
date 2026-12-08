@@ -45,7 +45,9 @@ type Config struct {
 	TargetLanguage            string
 	SourceLanguage            string // "" or "auto" → 서버 자동 감지
 	RequestInputTranscription bool   // "원문 동시 표시" 시 true
-	EmitOutputAudio           bool   // 번역 음성 재생(P4) 시 true. false면 24kHz PCM 이벤트를 방출하지 않아 채널 head-of-line 블로킹 방지.
+	// SystemInstruction 은 번역 지시문(용어집)이다. 비면 보내지 않는다. 내용은 로그에 남기지 않는다.
+	SystemInstruction string
+	EmitOutputAudio   bool // 번역 음성 재생(P4) 시 true. false면 24kHz PCM 이벤트를 방출하지 않아 채널 head-of-line 블로킹 방지.
 }
 
 // Client is a Gemini Live WebSocket client emitting pipeline.Events.
@@ -244,11 +246,13 @@ func (c *Client) connectOnce() connectResult {
 	defer c.clearConn()
 	defer conn.Close()
 	log.Printf("[gemini] 웹소켓 연결됨 — setup 송신")
-	txlog.Logf("gemini.conn", "웹소켓 연결됨 — setup 송신 inputTranscription=%v outputAudio=%v",
-		c.cfg.RequestInputTranscription, c.cfg.EmitOutputAudio)
+	txlog.Logf("gemini.conn", "웹소켓 연결됨 — setup 송신 inputTranscription=%v outputAudio=%v instruction=%d자",
+		c.cfg.RequestInputTranscription, c.cfg.EmitOutputAudio, len([]rune(c.cfg.SystemInstruction)))
 
 	// setup(첫 메시지) 전송.
-	if err := c.writeJSON(BuildSetup(c.cfg.Model, c.cfg.TargetLanguage, c.cfg.SourceLanguage, c.cfg.RequestInputTranscription, handle)); err != nil {
+	setup := BuildSetup(c.cfg.Model, c.cfg.TargetLanguage, c.cfg.SourceLanguage, c.cfg.RequestInputTranscription, handle).
+		WithInstruction(c.cfg.SystemInstruction)
+	if err := c.writeJSON(setup); err != nil {
 		if c.ctx.Err() != nil {
 			return resultStopped
 		}

@@ -8,6 +8,17 @@
 		"directory": "./public",
 		"binding": "ASSETS"
 	},
+	// 릴리즈 노트 보관(GitHub webhook·cron 이 갱신, 화면은 여기서만 읽음). src/releases.ts 참고.
+	"kv_namespaces": [
+		{
+			"binding": "RELEASES",
+			"id": "5f1595980e1244adb59f4bfa94c5c863"
+		}
+	],
+	// webhook 이 빠졌을 때를 대비한 갱신 주기(6시간마다).
+	"triggers": {
+		"crons": ["17 */6 * * *"]
+	},
 	"observability": {
 		"enabled": true
 	},

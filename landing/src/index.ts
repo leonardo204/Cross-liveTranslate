@@ -10,6 +10,8 @@
  *   /robots.txt        AI 검색 크롤러 명시 허용 + sitemap
  *   /sitemap.xml
  *   /llms.txt          AI 답변 엔진용 요약
+ *   /releases          릴리즈 노트 전체(GitHub Releases, KV 보관)
+ *   /hooks/github      GitHub webhook(release 이벤트) → 릴리즈 노트 갱신
  *   그 외              정적 에셋(ASSETS: /assets/*)
  *
  * 도메인: live-translate.zerolive.co.kr
@@ -20,6 +22,16 @@
 
 
 import { sendHit } from "./hit";
+import {
+	RELEASE_CSS,
+	handleWebhook,
+	loadReleases,
+	refreshReleases,
+	renderRelease,
+	versionOf,
+	type Release,
+	type ReleaseEnv,
+} from "./releases";
 const SITE = "https://live-translate.zerolive.co.kr";
 const REPO = "https://github.com/leonardo204/Cross-liveTranslate";
 const RELEASES = REPO + "/releases";
@@ -27,9 +39,9 @@ const LATEST_JSON = RELEASES + "/latest/download/latest.json";
 const CONTACT_EMAIL = "zerolive7@gmail.com";
 
 /** latest.json 을 읽지 못했을 때 페이지에 표시할 버전. 릴리스 때 함께 올린다. */
-const FALLBACK_VERSION = "1.10.0";
+const FALLBACK_VERSION = "1.12.0";
 
-interface Env {
+interface Env extends ReleaseEnv {
 	ASSETS: Fetcher;
 	/** 방문 기록을 대시보드로 보낼 때 쓰는 토큰(secret). 없으면 기록을 보내지 않는다. */
 	TRAFFIC_TOKEN?: string;
@@ -137,7 +149,7 @@ function assetURL(m: Manifest | null, kind: "mac" | "win" | "win-portable"): str
 	return win.replace(/_windows_amd64\.exe$/, "_windows_amd64_installer.exe");
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 	const url = new URL(request.url);
 	const path = url.pathname;
 
@@ -167,9 +179,17 @@ async function route(request: Request, env: Env): Promise<Response> {
 		return Response.redirect(assetURL(m, kind), 302);
 	}
 
+	if (path === "/hooks/github") {
+		return handleWebhook(request, env, ctx);
+	}
+
 	if (path === "/" || path === "/index.html") {
-		const m = await loadManifest();
-		return html(renderLanding(m?.version || FALLBACK_VERSION));
+		const [m, rels] = await Promise.all([loadManifest(), loadReleases(env, ctx)]);
+		return html(renderLanding(m?.version || (rels[0] && versionOf(rels[0])) || FALLBACK_VERSION, rels));
+	}
+
+	if (path === "/releases" || path === "/releases/") {
+		return html(renderReleases(await loadReleases(env, ctx)));
 	}
 
 	if (path === "/privacy" || path === "/privacy/" || path === "/privacy.html") {
@@ -205,13 +225,22 @@ export default {
 			url.protocol = "https:";
 			return Response.redirect(url.toString(), 301);
 		}
-		const resp = await route(request, env);
+		const resp = await route(request, env, ctx);
 		const out = new Response(resp.body, resp);
 		out.headers.set("Strict-Transport-Security", "max-age=31536000");
 		out.headers.set("X-Content-Type-Options", "nosniff");
 		out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
 		sendHit("live-translate", request, out, env, ctx, startedAt);
 		return out;
+	},
+	// webhook 이 빠졌을 때를 대비해 6시간마다 릴리즈 노트를 다시 받는다(wrangler.jsonc triggers.crons).
+	async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+		ctx.waitUntil(
+			refreshReleases(env).then(
+				(n) => console.log("releases refreshed", n),
+				(e) => console.log("releases refresh skipped (기존 목록 유지)", String(e)),
+			),
+		);
 	},
 } satisfies ExportedHandler<Env>;
 
@@ -263,6 +292,7 @@ Sitemap: ${SITE}/sitemap.xml
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${SITE}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${SITE}/releases</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>${SITE}/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
 `;
@@ -286,7 +316,9 @@ const llmsTxt = (version: string) => `# Cross-liveTranslate
 - Releases: ${RELEASES}
 - Contact: ${CONTACT_EMAIL}
 - Current version: ${version}
-- Price: the app is free. Translation runs on the user's own Google Gemini API key.
+- Price: the app is free. Translation runs on the user's own API key (Google Gemini or Soniox).
+- Translation engines: Google Gemini Live Translate (default, newest model picked automatically, e.g. gemini-4-live-translate) or Soniox real-time translation (newest model picked automatically, e.g. stt-rt-v6)
+- Release notes: ${SITE}/releases
 - Requirements: macOS 12 or later (Intel and Apple Silicon), Windows 10/11 64-bit
 - Download (macOS): ${SITE}/download/mac
 - Download (Windows): ${SITE}/download/win
@@ -309,17 +341,21 @@ Windows WASAPI 루프백)으로 소리를 바로 받아 설치할 것이 앱 하
 - 확정된 자막을 [시각] 원문 → 번역문 형식의 텍스트 파일로 저장한다(회의록 초안).
 - 글꼴·크기·굵기·글자색·외곽선·배경·정렬·최대 줄 수, 띄울 모니터와 위치를 고른다.
 - 이번 사용분과 누적 요금을 화면에 띄운다. 말이 없는 구간은 보내지 않아 조용한 시간에 요금이 붙지 않는다.
+- 번역 엔진을 고른다. Gemini는 번역 음성과 자막을 함께 만들고, Soniox는 자막만 만들지만 실제로 말한 사람과 언어를 구분하고 요금이 낮다.
+- 두 엔진 모두 제공사가 내놓은 최신 모델을 자동으로 쓴다. 설정에서 특정 모델로 고정할 수도 있다.
+- 용어집에 회의 설명, 자주 나오는 이름, 정해 둔 번역을 적어 두면 번역에 반영한다(두 엔진 모두).
 
 ## 비용 (pricing)
 
 앱은 무료이고 구독도 앱 안에서 따로 사는 것도 없다. 번역은 이용자가 직접 발급받은
-Google Gemini API 키로 나가고, 그 요금은 Google에 직접 청구된다. 출력 오디오는 재생하지
-않아도 만들어져 요금이 붙으므로, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있다.
+API 키(Google Gemini 또는 Soniox)로 나가고, 그 요금은 각 제공사에 직접 청구된다.
+앱 설정 화면 기준 1시간 사용 요금은 Gemini 약 2.2달러, Soniox 약 0.26달러다. Gemini는 출력
+오디오를 재생하지 않아도 만들어져 요금이 붙으므로, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있다.
 
 ## 개인정보 (privacy)
 
-계정도 로그인도 없다. 번역하려면 캡처한 소리를 Google Gemini API로 보내야 하며, 그 통신은
-이용자 본인의 API 키로 이루어진다. 설정과 자막 파일은 이용자 컴퓨터에만 남는다.
+계정도 로그인도 없다. 번역하려면 캡처한 소리를 이용자가 고른 엔진(Google Gemini API 또는
+Soniox API)으로 보내야 하며, 그 통신은 이용자 본인의 API 키로 이루어진다. 설정과 자막 파일은 이용자 컴퓨터에만 남는다.
 자세한 것은 ${SITE}/privacy 에 적어 두었다.
 
 ## 같은 사람이 만든 다른 것 (related)
@@ -426,6 +462,7 @@ ${ld}
     <a class="hide-sm" href="/#features">기능</a>
     <a class="hide-sm" href="/#cost">비용</a>
     <a class="hide-sm" href="/#faq">자주 묻는 질문</a>
+    <a class="hide-sm" href="/releases">릴리즈 노트</a>
     <a class="head-cta" href="/#download">내려받기</a>
   </nav>
 </div></header>
@@ -459,23 +496,31 @@ const FAQ: Array<{ q: string; a: string }> = [
 	},
 	{
 		q: "무료인가요? 번역 비용은 누가 내나요?",
-		a: "앱은 무료이고 회원가입도 없습니다. 다만 번역에 Google Gemini API를 쓰기 때문에, 직접 발급받은 API 키로 사용 요금이 나갑니다. 앱 화면에 이번 사용분과 누적 금액이 표시됩니다.",
+		a: "앱은 무료이고 회원가입도 없습니다. 다만 번역에 Google Gemini 또는 Soniox API를 쓰기 때문에, 직접 발급받은 API 키로 사용 요금이 나갑니다. 앱 화면에 이번 사용분과 누적 금액이 표시됩니다.",
 	},
 	{
 		q: "번역 요금은 얼마나 나오나요?",
-		a: "Gemini 3.5 Live Translate 기준으로 오디오 입력은 100만 토큰당 3.50달러, 오디오 출력은 100만 토큰당 21.00달러입니다. 출력 오디오는 재생하지 않아도 만들어지고 요금이 붙습니다. 말이 없는 구간은 보내지 않는 기능이 기본으로 켜져 있어 조용한 시간의 요금을 줄입니다.",
+		a: "앱 설정 화면 기준으로 1시간에 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다. Gemini Live Translate는 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러이고, 출력 오디오는 재생하지 않아도 만들어져 요금이 붙습니다. 말이 없는 구간은 보내지 않는 기능이 기본으로 켜져 있어 조용한 시간의 요금을 줄입니다.",
 	},
 	{
 		q: "인터넷 없이도 쓸 수 있나요?",
-		a: "쓸 수 없습니다. 번역이 Google Gemini API를 거치기 때문에 인터넷 연결이 필요합니다.",
+		a: "쓸 수 없습니다. 번역이 Google Gemini 또는 Soniox API를 거치기 때문에 인터넷 연결이 필요합니다.",
 	},
 	{
 		q: "소리가 어디로 전송되나요? 저장되나요?",
-		a: "소리는 번역을 위해 Google Gemini API로 전송됩니다. 이 앱은 별도의 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다. 자막 녹화를 켰을 때만 지정한 폴더에 텍스트 파일이 저장되고, 그 파일은 어디로도 올라가지 않습니다.",
+		a: "소리는 번역을 위해 설정에서 고른 엔진(Google Gemini API 또는 Soniox API)으로만 전송됩니다. 이 앱은 별도의 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다. 자막 녹화를 켰을 때만 지정한 폴더에 텍스트 파일이 저장되고, 그 파일은 어디로도 올라가지 않습니다.",
 	},
 	{
 		q: "몇 개 언어를 지원하나요?",
-		a: "Gemini 3.5 Live Translate 모델이 70개가 넘는 언어를 자동으로 알아듣습니다. 번역해서 보여줄 언어는 설정에서 고르며 기본값은 한국어입니다.",
+		a: "Gemini Live Translate는 70개가 넘는 언어를, Soniox는 60개가 넘는 언어를 자동으로 알아듣습니다. 번역해서 보여줄 언어는 설정에서 고르며 기본값은 한국어입니다.",
+	},
+	{
+		q: "Gemini와 Soniox 중 무엇을 골라야 하나요?",
+		a: "번역된 말을 소리로 듣고 싶다면 Gemini를 고르세요. 자막만 보면 되고 여러 사람이 여러 언어로 말하는 회의라면 Soniox가 맞습니다. Soniox는 실제로 말한 사람과 언어를 구분해 표시하고 요금이 낮습니다. 두 엔진 모두 제공사의 최신 모델을 자동으로 씁니다.",
+	},
+	{
+		q: "회사 이름이나 전문 용어를 정확하게 번역하게 할 수 있나요?",
+		a: "네. 설정의 용어집에 회의 설명, 자주 나오는 이름, 정해 둔 번역(예: slide → 발표 자료)을 적어 두면 번역에 반영합니다. 두 엔진 모두 쓸 수 있습니다. Gemini는 용어집을 번역 지시로 받기 때문에 가끔 지키지 못할 수 있습니다.",
 	},
 	{
 		q: "마이크로 들어오는 대화도 번역되나요?",
@@ -662,8 +707,8 @@ details p{padding:0 22px 19px;font-size:14.5px;color:var(--muted);line-height:1.
 .final h2{margin-bottom:10px}
 `;
 
-function renderLanding(version: string): string {
-	const TITLE = "Cross-liveTranslate — 컴퓨터 소리를 실시간 번역 자막으로 (맥·윈도우 무료)";
+function renderLanding(version: string, releases: Release[]): string {
+	const TITLE = "Cross-liveTranslate: 컴퓨터 소리를 실시간 번역 자막으로 (맥·윈도우 무료)";
 	const DESC =
 		"화상회의와 영상에서 나오는 외국어를 실시간 번역 자막으로 화면 위에 띄웁니다. macOS 12 이상, Windows 10·11에서 동작하고 가상 오디오 장치 설치가 필요 없습니다. 무료, 회원가입 없음.";
 
@@ -680,7 +725,7 @@ function renderLanding(version: string): string {
 		downloadUrl: SITE + "/#download",
 		installUrl: SITE + "/#download",
 		softwareHelp: REPO,
-		releaseNotes: RELEASES + "/latest",
+		releaseNotes: SITE + "/releases",
 		inLanguage: "ko",
 		image: SITE + "/assets/icon.png",
 		description: DESC,
@@ -696,8 +741,11 @@ function renderLanding(version: string): string {
 			"자막 글꼴·색·위치·모니터 설정",
 			"실시간 사용 금액 표시",
 			"서명 검증 자동 업데이트",
+			"번역 엔진 선택 (Google Gemini Live Translate · Soniox)",
+			"최신 번역 모델 자동 선택",
+			"용어집 (회의 설명 · 이름 · 정해 둔 번역)",
 		],
-		softwareRequirements: "Google Gemini API 키, 인터넷 연결",
+		softwareRequirements: "Google Gemini 또는 Soniox API 키, 인터넷 연결",
 	});
 
 	const faqLd = JSON.stringify({
@@ -722,6 +770,10 @@ function renderLanding(version: string): string {
 
 	const dlIcon =
 		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>';
+
+	const relHtml = releases.length
+		? releases.slice(0, 3).map((r, i) => renderRelease(r, i === 0)).join("\n      ")
+		: `<p class="lead">릴리즈 노트를 불러오지 못했습니다. <a href="${RELEASES}" rel="noopener">GitHub 릴리스</a>에서 확인해 주세요.</p>`;
 
 	const faqHtml = FAQ.map(
 		(f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`,
@@ -811,7 +863,7 @@ function renderLanding(version: string): string {
       <div class="grid g3">
         <div class="card"><span class="num">1</span>
           <h3>API 키 넣기</h3>
-          <p>Google AI Studio에서 받은 Gemini API 키를 설정 창에 붙여 넣습니다. 키는 운영체제의 자격 증명 저장소에 보관됩니다.</p>
+          <p>Google AI Studio에서 받은 Gemini API 키나 Soniox 콘솔에서 받은 키를 설정 창에 붙여 넣습니다. 키는 운영체제의 자격 증명 저장소에 보관됩니다.</p>
         </div>
         <div class="card"><span class="num">2</span>
           <h3>소리 잡을 곳 고르기</h3>
@@ -844,6 +896,10 @@ function renderLanding(version: string): string {
           <p>확정된 자막을 <code>[시각] 원문 → 번역문</code> 형식의 텍스트 파일로 저장합니다. 회의록 초안으로 그대로 씁니다.</p></div>
         <div class="card"><h3>자막을 원하는 대로 꾸밉니다</h3>
           <p>글꼴, 크기, 굵기, 글자색, 외곽선, 배경, 정렬, 최대 줄 수를 바꿉니다. 여러 모니터 중 어디에 띄울지, 위아래 어디에 둘지도 고릅니다.</p></div>
+        <div class="card"><h3>번역 엔진을 고릅니다</h3>
+          <p>번역 음성까지 듣고 싶으면 Google Gemini, 자막만 보면서 말한 사람과 언어를 정확히 구분하고 싶으면 Soniox를 고릅니다. 두 엔진 모두 제공사가 내놓은 최신 모델을 자동으로 씁니다.</p></div>
+        <div class="card"><h3>용어집으로 이름과 용어를 맞춥니다</h3>
+          <p>회의 설명, 자주 나오는 이름, 정해 둔 번역을 적어 두면 받아쓰기와 번역에 반영합니다. 회사 이름이나 제품 이름이 엉뚱하게 번역되는 일을 줄입니다.</p></div>
         <div class="card"><h3>지금 얼마 썼는지 보입니다</h3>
           <p>이번 사용분과 누적 금액을 화면에 띄웁니다. 말이 없는 구간은 보내지 않아 조용한 시간의 요금이 붙지 않습니다.</p></div>
       </div>
@@ -874,11 +930,12 @@ function renderLanding(version: string): string {
     <div class="wrap">
       <span class="eyebrow">비용</span>
       <h2>앱은 무료, 번역은 본인 API 키</h2>
-      <p class="lead">숨은 결제나 구독이 없습니다. 대신 번역에 쓰이는 Google Gemini API 요금이 직접 발급받은 키로 나갑니다.</p>
+      <p class="lead">숨은 결제나 구독이 없습니다. 대신 번역에 쓰이는 Google Gemini 또는 Soniox API 요금이 직접 발급받은 키로 나갑니다.</p>
       <div class="note">
-        <p><strong>요금 기준</strong> — Gemini 3.5 Live Translate 모델은 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러입니다.</p>
-        <p><strong>알아 두실 점</strong> — 출력 오디오는 재생하지 않아도 만들어지고 요금이 붙습니다. 말이 없는 구간도 마찬가지여서, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있습니다.</p>
-        <p><strong>확인 방법</strong> — 앱 화면에 이번 사용분과 누적 금액이 표시됩니다. 실제 청구 금액은 Google AI Studio에서도 확인할 수 있습니다.</p>
+        <p><strong>1시간 어림</strong>: 앱 설정 화면 기준으로 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다.</p>
+        <p><strong>Gemini 요금 기준</strong>: Gemini Live Translate는 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러입니다.</p>
+        <p><strong>알아 두실 점</strong>: Gemini는 출력 오디오를 재생하지 않아도 만들어 요금이 붙습니다. 말이 없는 구간도 마찬가지여서, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있습니다.</p>
+        <p><strong>확인 방법</strong>: 앱 화면에 이번 사용분과 누적 금액이 표시됩니다. 실제 청구 금액은 Google AI Studio나 Soniox 콘솔에서 확인할 수 있습니다.</p>
       </div>
     </div>
   </section>
@@ -888,7 +945,7 @@ function renderLanding(version: string): string {
       <span class="eyebrow">개인정보</span>
       <h2>무엇이 어디로 가는지 그대로 씁니다</h2>
       <ul class="plist">
-        <li><span class="mark">1</span><span><b>소리는 Google Gemini API로 전송됩니다.</b> 번역을 위해 필요한 과정입니다. 이 앱은 자체 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다.</span></li>
+        <li><span class="mark">1</span><span><b>소리는 고른 번역 엔진(Google Gemini 또는 Soniox)으로만 전송됩니다.</b> 번역을 위해 필요한 과정입니다. 이 앱은 자체 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다.</span></li>
         <li><span class="mark">2</span><span><b>API 키는 운영체제 자격 증명 저장소에 보관됩니다.</b> macOS는 키체인, Windows는 자격 증명 관리자를 씁니다. 설정 파일에 평문으로 남지 않습니다.</span></li>
         <li><span class="mark">3</span><span><b>자막 녹화 파일은 내 컴퓨터에만 남습니다.</b> 지정한 폴더에 저장되고 어디로도 올라가지 않습니다.</span></li>
         <li><span class="mark">4</span><span><b>계정이 없습니다.</b> 회원가입, 로그인, 사용 기록 수집이 없습니다.</span></li>
@@ -904,6 +961,18 @@ function renderLanding(version: string): string {
       <div style="margin-top:30px">
       ${faqHtml}
       </div>
+    </div>
+  </section>
+
+  <section id="releases">
+    <div class="wrap">
+      <span class="eyebrow">릴리즈 노트</span>
+      <h2>최근 업데이트</h2>
+      <p class="lead">새 버전이 나오면 이곳에 자동으로 추가됩니다. 앱은 새 버전을 스스로 확인해 알려 줍니다.</p>
+      <div style="margin-top:22px">
+      ${relHtml}
+      </div>
+      <p class="dl-sub" style="margin-top:18px"><a href="/releases">릴리즈 노트 전체 보기</a></p>
     </div>
   </section>
 
@@ -936,8 +1005,31 @@ function renderLanding(version: string): string {
 		title: TITLE,
 		desc: DESC,
 		path: "/",
-		css: LANDING_CSS,
+		css: LANDING_CSS + RELEASE_CSS,
 		jsonld: [softwareLd, faqLd, orgLd],
+		body,
+	});
+}
+
+// ─────────────────────────────────────────────────────────────
+// 릴리즈 노트 전체
+// ─────────────────────────────────────────────────────────────
+function renderReleases(releases: Release[]): string {
+	const list = releases.length
+		? releases.map((r, i) => renderRelease(r, i < 3)).join("\n  ")
+		: `<p>릴리즈 노트를 불러오지 못했습니다. <a href="${RELEASES}" rel="noopener">GitHub 릴리스</a>에서 확인해 주세요.</p>`;
+	const body = `
+<main class="wrap"><article class="doc">
+  <h1>릴리즈 노트</h1>
+  <p class="upd">Cross-liveTranslate · 새 버전이 나오면 자동으로 추가됩니다</p>
+  ${list}
+  <p class="dl-sub" style="margin-top:26px"><a href="/#download">최신 버전 내려받기</a> · <a href="${RELEASES}" rel="noopener">GitHub 릴리스</a></p>
+</article></main>`;
+	return shell({
+		title: "릴리즈 노트 | Cross-liveTranslate",
+		desc: "Cross-liveTranslate 버전별 변경 내용입니다. 새 버전이 나오면 GitHub 릴리스에서 자동으로 가져와 추가됩니다.",
+		path: "/releases",
+		css: PRIVACY_CSS + RELEASE_CSS,
 		body,
 	});
 }
@@ -962,7 +1054,7 @@ function renderPrivacy(): string {
 	const body = `
 <main class="wrap"><article class="doc">
   <h1>개인정보처리방침</h1>
-  <p class="upd">Cross-liveTranslate · 최종 수정일 2026년 9월 4일</p>
+  <p class="upd">Cross-liveTranslate · 최종 수정일 2026년 12월 8일</p>
 
   <p>Cross-liveTranslate(이하 “이 앱”)는 계정을 만들지 않고 쓰는 프로그램입니다. 이 앱을 만든 사람은 이용자의 개인정보를 수집하거나 보관하는 서버를 운영하지 않습니다. 아래는 이 앱이 어떤 정보를 어떻게 다루는지 정리한 내용입니다.</p>
 
@@ -971,26 +1063,28 @@ function renderPrivacy(): string {
 
   <h2>2. 소리와 자막이 처리되는 방식</h2>
   <ul>
-    <li><b>번역을 위한 전송</b> — 번역하려면 캡처한 소리를 Google의 Gemini API로 보내야 합니다. 번역 결과도 같은 경로로 돌아옵니다. 이 과정은 이용자가 직접 발급받은 API 키로 이루어집니다.</li>
-    <li><b>전송 대상</b> — 소리는 Google에만 전달됩니다. 이 앱을 만든 사람의 서버를 거치지 않으며, 만든 사람은 소리나 자막 내용을 볼 수 없습니다.</li>
-    <li><b>Google의 처리</b> — 전송된 데이터를 Google이 어떻게 다루는지는 <a href="https://policies.google.com/privacy" rel="noopener">Google 개인정보처리방침</a>과 <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API 약관</a>을 따릅니다.</li>
-    <li><b>앱 안에서의 보관</b> — 화면에 표시한 자막은 메모리에만 있고, 번역을 멈추거나 앱을 끄면 사라집니다.</li>
+    <li><b>번역을 위한 전송</b>: 번역하려면 캡처한 소리를 이용자가 설정에서 고른 번역 엔진으로 보내야 합니다. 엔진은 Google의 Gemini API와 Soniox의 API 중 하나입니다. 번역 결과도 같은 경로로 돌아옵니다. 이 과정은 이용자가 직접 발급받은 API 키로 이루어집니다.</li>
+    <li><b>용어집</b>: 용어집에 적은 회의 설명, 이름, 정해 둔 번역은 번역을 시작할 때 고른 엔진으로 함께 전송됩니다.</li>
+    <li><b>전송 대상</b>: 소리는 고른 엔진의 제공사(Google 또는 Soniox)에만 전달됩니다. 이 앱을 만든 사람의 서버를 거치지 않으며, 만든 사람은 소리나 자막 내용을 볼 수 없습니다.</li>
+    <li><b>제공사의 처리</b>: 전송된 데이터를 제공사가 어떻게 다루는지는 <a href="https://policies.google.com/privacy" rel="noopener">Google 개인정보처리방침</a>과 <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API 약관</a>, <a href="https://soniox.com/policies/privacy-policy" rel="noopener">Soniox 개인정보처리방침</a>을 따릅니다.</li>
+    <li><b>앱 안에서의 보관</b>: 화면에 표시한 자막은 메모리에만 있고, 번역을 멈추거나 앱을 끄면 사라집니다.</li>
   </ul>
 
   <h2>3. 이용자 컴퓨터에만 저장되는 것</h2>
   <ul>
-    <li><b>API 키</b> — 운영체제의 자격 증명 저장소에 보관합니다. macOS는 키체인, Windows는 자격 증명 관리자를 씁니다. 설정 파일에 평문으로 기록하지 않습니다.</li>
-    <li><b>설정 값</b> — 언어, 입력 장치, 자막 모양과 위치 같은 설정을 <code>settings.json</code> 파일로 저장합니다.</li>
-    <li><b>자막 녹화 파일</b> — 녹화를 켰을 때만 이용자가 지정한 폴더에 텍스트 파일로 저장합니다. 어디로도 전송되지 않습니다.</li>
-    <li><b>진단 기록</b> — 문제를 찾기 위한 동작 기록을 <code>~/.liveTranslate</code> 폴더에 남깁니다. 이 파일도 이용자 컴퓨터에만 있으며, 이용자가 직접 보내지 않는 한 밖으로 나가지 않습니다.</li>
+    <li><b>API 키</b>: 운영체제의 자격 증명 저장소에 보관합니다. macOS는 키체인, Windows는 자격 증명 관리자를 씁니다. 설정 파일에 평문으로 기록하지 않습니다.</li>
+    <li><b>설정 값</b>: 언어, 입력 장치, 자막 모양과 위치 같은 설정을 <code>settings.json</code> 파일로 저장합니다.</li>
+    <li><b>자막 녹화 파일</b>: 녹화를 켰을 때만 이용자가 지정한 폴더에 텍스트 파일로 저장합니다. 어디로도 전송되지 않습니다.</li>
+    <li><b>진단 기록</b>: 문제를 찾기 위한 동작 기록을 <code>~/.liveTranslate</code> 폴더에 남깁니다. 이 파일도 이용자 컴퓨터에만 있으며, 이용자가 직접 보내지 않는 한 밖으로 나가지 않습니다.</li>
   </ul>
   <p>위 파일은 모두 이용자가 직접 지우거나 앱의 초기화 기능으로 지울 수 있습니다.</p>
 
   <h2>4. 인터넷에 연결하는 경우</h2>
   <ul>
-    <li><b>번역</b> — Google Gemini API에 연결합니다.</li>
-    <li><b>업데이트 확인</b> — 새 버전이 있는지 확인하려고 GitHub Releases에 접속합니다. 이때 일반적인 웹 요청 정보(접속 IP 등)가 GitHub에 남을 수 있습니다. 자동 확인은 설정에서 끌 수 있습니다.</li>
-    <li><b>내려받은 파일 검증</b> — 업데이트 파일은 서명을 확인한 뒤에만 설치합니다.</li>
+    <li><b>번역</b>: 고른 엔진(Google Gemini API 또는 Soniox API)에 연결합니다.</li>
+    <li><b>모델 목록 확인</b>: 최신 번역 모델을 고르려고 고른 엔진의 모델 목록을 조회합니다. 이 요청에는 소리나 자막이 들어가지 않습니다.</li>
+    <li><b>업데이트 확인</b>: 새 버전이 있는지 확인하려고 GitHub Releases에 접속합니다. 이때 일반적인 웹 요청 정보(접속 IP 등)가 GitHub에 남을 수 있습니다. 자동 확인은 설정에서 끌 수 있습니다.</li>
+    <li><b>내려받은 파일 검증</b>: 업데이트 파일은 서명을 확인한 뒤에만 설치합니다.</li>
   </ul>
 
   <h2>5. 이 웹사이트</h2>
@@ -1007,8 +1101,8 @@ function renderPrivacy(): string {
 </article></main>`;
 
 	return shell({
-		title: "개인정보처리방침 — Cross-liveTranslate",
-		desc: "Cross-liveTranslate는 계정 없이 쓰는 프로그램입니다. 소리는 번역을 위해 Google Gemini API로만 전송되고, API 키와 자막 녹화 파일은 이용자 컴퓨터에만 저장됩니다.",
+		title: "개인정보처리방침 | Cross-liveTranslate",
+		desc: "Cross-liveTranslate는 계정 없이 쓰는 프로그램입니다. 소리는 번역을 위해 이용자가 고른 엔진(Google Gemini 또는 Soniox)으로만 전송되고, API 키와 자막 녹화 파일은 이용자 컴퓨터에만 저장됩니다.",
 		path: "/privacy",
 		css: PRIVACY_CSS,
 		body,

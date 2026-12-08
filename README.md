@@ -130,7 +130,7 @@ scripts/release-cross-livetranslate.sh --version <x.y.z> --upload --notes "$(cat
 
 ## 문서
 
-- **[마스터 플랜 (000)](specs/000-cross-platform-porting-plan.md)** — 이식 방안·기능 패리티 매트릭스·로드맵·빌드/배포·리스크
+- **[마스터 플랜 (000)](specs/000-cross-platform-porting-plan.md)**: 이식 방안·기능 패리티 매트릭스·로드맵·빌드/배포·리스크
 - [설계 스펙 (001)](specs/001-liveTranslate-design.md): 전체 아키텍처, 마일스톤, 비용 계획
 - [Gemini Live & 오디오 (002)](specs/002-gemini-live-translate-and-audio.md): Live Translate 사용법, 오디오 피드백 루프 차단
 - [번역 파이프라인 추상화 (004)](specs/004-translation-pipeline-architecture.md): Provider/Stage 파이프라인 + reconciler 불변식

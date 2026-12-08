@@ -304,8 +304,8 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
  */
 const llmsTxt = (version: string) => `# Cross-liveTranslate
 
-> Computer audio, translated into live subtitles. 화상회의나 영상에서 흘러나오는 외국어
-> 소리를 그대로 받아 화면 위에 번역 자막으로 띄우는 macOS · Windows 앱이다.
+> Computer audio, translated into live subtitles. 화상회의나 영상에서 나오는 외국어를
+> 실시간으로 번역해 화면 위에 자막으로 표시하는 macOS · Windows 앱이다.
 > 가상 오디오 장치를 설치하거나 기본 출력 장치를 바꿀 필요가 없다.
 > A desktop app that captures system audio and shows translated subtitles on screen.
 > No virtual audio device, no screen-recording permission, no account.
@@ -324,41 +324,41 @@ const llmsTxt = (version: string) => `# Cross-liveTranslate
 - Download (Windows): ${SITE}/download/win
 - Download (Windows portable): ${SITE}/download/win-portable
 
-## 무엇을 푸는가 (problem it solves)
+## 해결하는 문제 (problem it solves)
 
-화상회의와 외국어 영상에는 자막이 없는 경우가 많다. 기존 방법은 시스템 소리를 받으려고
-가상 오디오 장치를 따로 깔고 기본 출력 장치를 그쪽으로 바꿔야 해서, 준비가 번거롭고
-쓰던 스피커·헤드폰 설정이 틀어진다. 이 앱은 운영체제 기능(macOS Core Audio Process Tap,
-Windows WASAPI 루프백)으로 소리를 바로 받아 설치할 것이 앱 하나뿐이다.
+화상회의와 외국어 영상에는 자막이 없는 경우가 많다. 기존 방식은 시스템 소리를 캡처하려고
+가상 오디오 장치를 따로 설치하고 기본 출력 장치를 바꿔야 해서, 준비가 번거롭고
+기존 스피커·헤드폰 설정도 바뀐다. 이 앱은 운영체제 기능(macOS Core Audio Process Tap,
+Windows WASAPI 루프백)으로 소리를 직접 캡처하므로 앱 하나만 설치하면 된다.
 
-## 기능 (features)
+## 주요 기능 (features)
 
-- 시스템 소리를 바로 받는다. 가상 오디오 장치 설치·화면 녹화 권한이 필요 없고 기본 출력 장치도 그대로 둔다.
-- 자막이 영화처럼 굴러간다. 늘 맨 앞에 뜨지만 마우스 클릭은 통과해 작업을 막지 않는다.
-- 말하는 사람이 바뀌면 자막 색이 바뀐다(말이 끊긴 구간과 질문·답변 흐름으로 짚는다).
-- 번역문 아래에 원문을 짝지어 보여준다. 필요 없으면 끈다.
-- 번역된 말을 소리로 듣는다. 재생하는 동안 원래 소리는 자동으로 작아진다.
+- 시스템 소리를 직접 캡처한다. 가상 오디오 장치 설치와 화면 녹화 권한이 필요 없고, 기본 출력 장치도 바꾸지 않는다.
+- 영화 자막처럼 새 문장이 아래에 나오고 지난 문장은 위로 올라간다. 자막 창은 항상 맨 앞에 있지만 마우스 클릭을 막지 않는다.
+- 말하는 사람이 바뀌면 자막 색이 바뀐다. Gemini는 말이 끊긴 시간과 질문·답변 전환으로 판단하고, Soniox는 실제 화자를 구분한다.
+- 번역문 아래에 원문을 함께 표시한다. 필요 없으면 끌 수 있다.
+- 번역 음성을 재생한다(Gemini). 재생하는 동안 원래 소리는 자동으로 작아진다.
 - 확정된 자막을 [시각] 원문 → 번역문 형식의 텍스트 파일로 저장한다(회의록 초안).
-- 글꼴·크기·굵기·글자색·외곽선·배경·정렬·최대 줄 수, 띄울 모니터와 위치를 고른다.
-- 이번 사용분과 누적 요금을 화면에 띄운다. 말이 없는 구간은 보내지 않아 조용한 시간에 요금이 붙지 않는다.
-- 번역 엔진을 고른다. Gemini는 번역 음성과 자막을 함께 만들고, Soniox는 자막만 만들지만 실제로 말한 사람과 언어를 구분하고 요금이 낮다.
-- 두 엔진 모두 제공사가 내놓은 최신 모델을 자동으로 쓴다. 설정에서 특정 모델로 고정할 수도 있다.
+- 글꼴, 크기, 굵기, 글자색, 외곽선, 배경, 정렬, 최대 줄 수와 표시할 모니터·위치를 설정한다.
+- 이번 사용 요금과 누적 요금을 화면에 표시한다. 말이 없는 구간은 전송하지 않아 요금이 나오지 않는다.
+- 번역 엔진을 고른다. Gemini는 번역 음성과 자막을 함께 만들고, Soniox는 자막만 만드는 대신 실제 화자와 언어를 구분하고 요금이 낮다.
+- 두 엔진 모두 제공사의 최신 모델을 자동으로 쓴다. 설정에서 특정 모델로 고정할 수도 있다.
 - 용어집에 회의 설명, 자주 나오는 이름, 정해 둔 번역을 적어 두면 번역에 반영한다(두 엔진 모두).
 
 ## 비용 (pricing)
 
-앱은 무료이고 구독도 앱 안에서 따로 사는 것도 없다. 번역은 이용자가 직접 발급받은
-API 키(Google Gemini 또는 Soniox)로 나가고, 그 요금은 각 제공사에 직접 청구된다.
+앱은 무료이고 구독이나 앱 내 결제가 없다. 번역은 이용자가 직접 발급받은
+API 키(Google Gemini 또는 Soniox)로 이루어지고, 요금은 각 제공사가 직접 청구한다.
 앱 설정 화면 기준 1시간 사용 요금은 Gemini 약 2.2달러, Soniox 약 0.26달러다. Gemini는 출력
-오디오를 재생하지 않아도 만들어져 요금이 붙으므로, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있다.
+오디오를 재생하지 않아도 생성·과금되므로, 말이 있는 구간만 전송하는 기능을 기본으로 켜 두었다.
 
 ## 개인정보 (privacy)
 
 계정도 로그인도 없다. 번역하려면 캡처한 소리를 이용자가 고른 엔진(Google Gemini API 또는
-Soniox API)으로 보내야 하며, 그 통신은 이용자 본인의 API 키로 이루어진다. 설정과 자막 파일은 이용자 컴퓨터에만 남는다.
-자세한 것은 ${SITE}/privacy 에 적어 두었다.
+Soniox API)으로 보내야 하며, 그 통신은 이용자 본인의 API 키로 이루어진다. 설정과 자막 파일은 이용자 컴퓨터에만 저장된다.
+자세한 내용은 ${SITE}/privacy 에 있다.
 
-## 같은 사람이 만든 다른 것 (related)
+## 같은 개발자가 만든 다른 앱 (related)
 
 - 포트폴리오: https://me.zerolive.co.kr/ko
 - LnHud (macOS 입력기 표시): https://lnhud.zerolive.co.kr/
@@ -488,19 +488,19 @@ const FAQ: Array<{ q: string; a: string }> = [
 	},
 	{
 		q: "줌이나 팀즈 회의 소리도 자막으로 번역되나요?",
-		a: "네. 컴퓨터 스피커로 나오는 소리라면 프로그램을 가리지 않습니다. Zoom, Microsoft Teams, Google Meet, 유튜브, 온라인 강의 영상 모두 같은 방식으로 잡힙니다.",
+		a: "네. 컴퓨터 스피커로 나오는 소리라면 프로그램을 가리지 않습니다. Zoom, Microsoft Teams, Google Meet, 유튜브, 온라인 강의 영상 모두 같은 방식으로 캡처합니다.",
 	},
 	{
 		q: "가상 오디오 장치를 따로 설치해야 하나요?",
-		a: "아니요. macOS에서는 Core Audio Process Tap, Windows에서는 WASAPI 루프백으로 시스템 소리를 바로 받습니다. 기본 출력 장치를 바꿀 필요도, 화면 녹화 권한을 줄 필요도 없습니다.",
+		a: "아니요. macOS에서는 Core Audio Process Tap, Windows에서는 WASAPI 루프백으로 시스템 소리를 직접 캡처합니다. 기본 출력 장치를 바꾸거나 화면 녹화 권한을 허용할 필요가 없습니다.",
 	},
 	{
 		q: "무료인가요? 번역 비용은 누가 내나요?",
-		a: "앱은 무료이고 회원가입도 없습니다. 다만 번역에 Google Gemini 또는 Soniox API를 쓰기 때문에, 직접 발급받은 API 키로 사용 요금이 나갑니다. 앱 화면에 이번 사용분과 누적 금액이 표시됩니다.",
+		a: "앱은 무료이고 회원가입도 없습니다. 다만 번역에 Google Gemini 또는 Soniox API를 쓰기 때문에, 직접 발급받은 API 키 기준으로 사용 요금이 청구됩니다. 앱 화면에 이번 사용 요금과 누적 요금이 표시됩니다.",
 	},
 	{
 		q: "번역 요금은 얼마나 나오나요?",
-		a: "앱 설정 화면 기준으로 1시간에 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다. Gemini Live Translate는 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러이고, 출력 오디오는 재생하지 않아도 만들어져 요금이 붙습니다. 말이 없는 구간은 보내지 않는 기능이 기본으로 켜져 있어 조용한 시간의 요금을 줄입니다.",
+		a: "앱 설정 화면 기준으로 1시간에 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다. Gemini Live Translate는 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러이고, 출력 오디오는 재생하지 않아도 생성·과금됩니다. 말이 없는 구간은 전송하지 않는 기능이 기본으로 켜져 있어 요금을 줄일 수 있습니다.",
 	},
 	{
 		q: "인터넷 없이도 쓸 수 있나요?",
@@ -508,15 +508,15 @@ const FAQ: Array<{ q: string; a: string }> = [
 	},
 	{
 		q: "소리가 어디로 전송되나요? 저장되나요?",
-		a: "소리는 번역을 위해 설정에서 고른 엔진(Google Gemini API 또는 Soniox API)으로만 전송됩니다. 이 앱은 별도의 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다. 자막 녹화를 켰을 때만 지정한 폴더에 텍스트 파일이 저장되고, 그 파일은 어디로도 올라가지 않습니다.",
+		a: "소리는 번역을 위해 설정에서 고른 엔진(Google Gemini API 또는 Soniox API)으로만 전송됩니다. 이 앱은 별도 서버를 운영하지 않으며, 개발자에게 소리나 자막이 전달되지 않습니다. 자막 녹화를 켰을 때만 지정한 폴더에 텍스트 파일이 저장되고, 이 파일은 외부로 전송되지 않습니다.",
 	},
 	{
 		q: "몇 개 언어를 지원하나요?",
-		a: "Gemini Live Translate는 70개가 넘는 언어를, Soniox는 60개가 넘는 언어를 자동으로 알아듣습니다. 번역해서 보여줄 언어는 설정에서 고르며 기본값은 한국어입니다.",
+		a: "Gemini Live Translate는 70개가 넘는 언어를, Soniox는 60개가 넘는 언어를 자동으로 인식합니다. 번역 언어는 설정에서 고르며 기본값은 한국어입니다.",
 	},
 	{
 		q: "Gemini와 Soniox 중 무엇을 골라야 하나요?",
-		a: "번역된 말을 소리로 듣고 싶다면 Gemini를 고르세요. 자막만 보면 되고 여러 사람이 여러 언어로 말하는 회의라면 Soniox가 맞습니다. Soniox는 실제로 말한 사람과 언어를 구분해 표시하고 요금이 낮습니다. 두 엔진 모두 제공사의 최신 모델을 자동으로 씁니다.",
+		a: "번역된 말을 소리로 듣고 싶다면 Gemini를 고르세요. 자막만 필요하고 여러 사람이 여러 언어로 말하는 회의라면 Soniox가 적합합니다. Soniox는 실제로 말한 사람과 언어를 구분해 표시하고 요금이 낮습니다. 두 엔진 모두 제공사의 최신 모델을 자동으로 씁니다.",
 	},
 	{
 		q: "회사 이름이나 전문 용어를 정확하게 번역하게 할 수 있나요?",
@@ -524,7 +524,7 @@ const FAQ: Array<{ q: string; a: string }> = [
 	},
 	{
 		q: "마이크로 들어오는 대화도 번역되나요?",
-		a: "네. 입력을 마이크로 바꾸면 눈앞에서 오가는 대화도 자막으로 볼 수 있습니다. 자동으로 두면 상황에 맞는 입력을 골라 줍니다.",
+		a: "네. 입력 소스를 마이크로 바꾸면 회의실이나 현장의 대화도 자막으로 볼 수 있습니다. 자동으로 두면 상황에 맞는 입력 소스를 선택합니다.",
 	},
 	{
 		q: "자막을 파일로 남길 수 있나요?",
@@ -532,11 +532,11 @@ const FAQ: Array<{ q: string; a: string }> = [
 	},
 	{
 		q: "윈도우에서 설치 파일과 포터블 중 무엇을 받아야 하나요?",
-		a: "처음 쓴다면 설치 파일을 받으세요. 시작 메뉴 바로가기와 화면 표시에 필요한 런타임까지 함께 설치됩니다. 설치 없이 폴더에 두고 쓰려면 포터블 파일을 받으세요.",
+		a: "처음 사용한다면 설치 파일을 받으세요. 시작 메뉴 바로가기와 화면 표시에 필요한 런타임까지 함께 설치됩니다. 설치 없이 폴더에 두고 쓰려면 포터블 파일을 받으세요.",
 	},
 	{
 		q: "업데이트는 어떻게 하나요?",
-		a: "앱이 새 버전을 스스로 확인하고 알려 줍니다. 내려받은 파일은 서명을 검증한 뒤에만 설치되며, 설치가 끝나면 앱이 다시 실행됩니다.",
+		a: "앱이 새 버전을 자동으로 확인해 알려 줍니다. 내려받은 파일은 서명을 검증한 뒤에만 설치되며, 설치가 끝나면 앱이 다시 실행됩니다.",
 	},
 ];
 
@@ -786,7 +786,7 @@ function renderLanding(version: string, releases: Release[]): string {
     <div class="wrap">
       <span class="eyebrow">macOS · Windows</span>
       <h1>컴퓨터에서 나는 소리를<br><span class="hl">실시간 번역 자막</span>으로</h1>
-      <p class="lead">화상회의와 영상에서 흘러나오는 외국어를 그대로 받아 화면 위에 자막으로 띄웁니다.<br>
+      <p class="lead">화상회의와 영상에서 나오는 외국어를 실시간으로 번역해 화면 위에 자막으로 표시합니다.<br>
       가상 오디오 장치를 따로 설치하지 않아도 됩니다.</p>
 
       <div class="dl-row">
@@ -831,26 +831,26 @@ function renderLanding(version: string, releases: Release[]): string {
         </div>
         <div class="callbar"><i></i><i></i><i></i><i></i><i class="off"></i></div>
       </div>
-      <p class="demo-cap">자막이 뜨는 모습을 그림으로 나타냈습니다. 말하는 사람이 바뀌면 색이 바뀌고, 번역문 아래에 원문이 함께 붙습니다.</p>
+      <p class="demo-cap">자막 표시 화면 예시입니다. 말하는 사람이 바뀌면 색이 바뀌고, 번역문 아래에 원문이 함께 표시됩니다.</p>
     </div>
   </section>
 
   <section class="alt-bg">
     <div class="wrap">
       <span class="eyebrow">이런 때 씁니다</span>
-      <h2>자막이 없어서 놓치던 자리</h2>
+      <h2>자막이 없어 내용을 놓치던 상황</h2>
       <div class="grid g3">
         <div class="card"><span class="dot"></span>
           <h3>해외 팀과의 화상회의</h3>
-          <p>Zoom, Microsoft Teams, Google Meet에서 나오는 말을 곧바로 한국어 자막으로 봅니다. 회의 창을 가리지 않고 화면 위에 떠 있습니다.</p>
+          <p>Zoom, Microsoft Teams, Google Meet의 대화를 바로 한국어 자막으로 봅니다. 자막은 회의 창 위에 표시되고 클릭을 막지 않습니다.</p>
         </div>
         <div class="card"><span class="dot"></span>
           <h3>자막 없는 영상과 강의</h3>
-          <p>유튜브 영상, 온라인 강의, 팟캐스트처럼 자막이 없거나 자동 자막이 부정확한 소리를 번역해 줍니다.</p>
+          <p>유튜브 영상, 온라인 강의, 팟캐스트처럼 자막이 없거나 자동 자막이 부정확한 콘텐츠를 번역합니다.</p>
         </div>
         <div class="card"><span class="dot"></span>
-          <h3>눈앞에서 오가는 대화</h3>
-          <p>입력을 마이크로 바꾸면 회의실이나 현장에서 오가는 외국어 대화도 자막으로 따라갈 수 있습니다.</p>
+          <h3>회의실과 현장의 대화</h3>
+          <p>입력 소스를 마이크로 바꾸면 회의실이나 현장의 외국어 대화도 자막으로 볼 수 있습니다.</p>
         </div>
       </div>
     </div>
@@ -859,19 +859,19 @@ function renderLanding(version: string, releases: Release[]): string {
   <section>
     <div class="wrap">
       <span class="eyebrow">시작하기</span>
-      <h2>세 단계면 자막이 뜹니다</h2>
+      <h2>세 단계로 시작합니다</h2>
       <div class="grid g3">
         <div class="card"><span class="num">1</span>
-          <h3>API 키 넣기</h3>
+          <h3>API 키 입력</h3>
           <p>Google AI Studio에서 받은 Gemini API 키나 Soniox 콘솔에서 받은 키를 설정 창에 붙여 넣습니다. 키는 운영체제의 자격 증명 저장소에 보관됩니다.</p>
         </div>
         <div class="card"><span class="num">2</span>
-          <h3>소리 잡을 곳 고르기</h3>
-          <p>컴퓨터에서 나는 소리와 마이크 중에 고릅니다. 자동으로 두면 상황에 맞게 알아서 잡습니다.</p>
+          <h3>입력 소스 선택</h3>
+          <p>컴퓨터 소리와 마이크 중에서 고릅니다. 자동으로 두면 상황에 맞는 입력 소스를 선택합니다.</p>
         </div>
         <div class="card"><span class="num">3</span>
-          <h3>시작 누르기</h3>
-          <p>화면 위에 자막이 뜹니다. 글꼴과 위치, 표시할 모니터는 설정에서 언제든 바꿉니다.</p>
+          <h3>번역 시작</h3>
+          <p>시작을 누르면 화면 위에 자막이 표시됩니다. 글꼴, 위치, 표시할 모니터는 설정에서 언제든 바꿀 수 있습니다.</p>
         </div>
       </div>
     </div>
@@ -880,28 +880,28 @@ function renderLanding(version: string, releases: Release[]): string {
   <section id="features" class="alt-bg">
     <div class="wrap">
       <span class="eyebrow">기능</span>
-      <h2>실시간 자막 번역 프로그램에 필요한 것</h2>
+      <h2>주요 기능</h2>
       <div class="grid g2">
-        <div class="card"><h3>시스템 소리를 바로 받습니다</h3>
-          <p>macOS는 Core Audio Process Tap, Windows는 WASAPI 루프백을 씁니다. 가상 오디오 장치 설치나 화면 녹화 권한이 필요 없고, 기본 출력 장치도 그대로 둡니다.</p></div>
-        <div class="card"><h3>영화 자막처럼 굴러갑니다</h3>
-          <p>새 문장이 아래에서 올라오고 지난 문장이 위로 밀립니다. 항상 맨 앞에 뜨지만 마우스 클릭은 그대로 통과해 작업을 막지 않습니다.</p></div>
-        <div class="card"><h3>말하는 사람이 바뀌면 색이 바뀝니다</h3>
-          <p>말이 끊긴 구간과 질문에서 답변으로 넘어가는 흐름을 보고 화자 전환을 짚어, 두 가지 색으로 번갈아 보여줍니다.</p></div>
-        <div class="card"><h3>원문도 함께 봅니다</h3>
-          <p>번역문 아래에 원문을 짝지어 보여줍니다. 받아쓰기와 번역을 나란히 확인할 수 있고, 필요 없으면 끕니다.</p></div>
-        <div class="card"><h3>번역된 말을 소리로 듣습니다</h3>
-          <p>자막 대신 귀로 듣고 싶을 때 번역 음성을 재생합니다. 재생하는 동안 원래 소리는 자동으로 작아집니다.</p></div>
-        <div class="card"><h3>자막을 파일로 남깁니다</h3>
-          <p>확정된 자막을 <code>[시각] 원문 → 번역문</code> 형식의 텍스트 파일로 저장합니다. 회의록 초안으로 그대로 씁니다.</p></div>
-        <div class="card"><h3>자막을 원하는 대로 꾸밉니다</h3>
-          <p>글꼴, 크기, 굵기, 글자색, 외곽선, 배경, 정렬, 최대 줄 수를 바꿉니다. 여러 모니터 중 어디에 띄울지, 위아래 어디에 둘지도 고릅니다.</p></div>
-        <div class="card"><h3>번역 엔진을 고릅니다</h3>
-          <p>번역 음성까지 듣고 싶으면 Google Gemini, 자막만 보면서 말한 사람과 언어를 정확히 구분하고 싶으면 Soniox를 고릅니다. 두 엔진 모두 제공사가 내놓은 최신 모델을 자동으로 씁니다.</p></div>
-        <div class="card"><h3>용어집으로 이름과 용어를 맞춥니다</h3>
-          <p>회의 설명, 자주 나오는 이름, 정해 둔 번역을 적어 두면 받아쓰기와 번역에 반영합니다. 회사 이름이나 제품 이름이 엉뚱하게 번역되는 일을 줄입니다.</p></div>
-        <div class="card"><h3>지금 얼마 썼는지 보입니다</h3>
-          <p>이번 사용분과 누적 금액을 화면에 띄웁니다. 말이 없는 구간은 보내지 않아 조용한 시간의 요금이 붙지 않습니다.</p></div>
+        <div class="card"><h3>시스템 소리 직접 캡처</h3>
+          <p>macOS는 Core Audio Process Tap, Windows는 WASAPI 루프백을 씁니다. 가상 오디오 장치 설치나 화면 녹화 권한이 필요 없고, 기본 출력 장치도 바꾸지 않습니다.</p></div>
+        <div class="card"><h3>영화 자막식 표시</h3>
+          <p>새 문장이 아래에 나오고 지난 문장은 위로 올라갑니다. 자막 창은 항상 맨 앞에 있지만 마우스 클릭을 막지 않아 작업에 방해가 없습니다.</p></div>
+        <div class="card"><h3>화자별 자막 색 구분</h3>
+          <p>말하는 사람이 바뀌면 두 가지 색으로 번갈아 표시합니다. Gemini는 말이 끊긴 시간과 질문·답변 전환으로 판단하고, Soniox는 실제 화자를 구분합니다.</p></div>
+        <div class="card"><h3>원문 함께 표시</h3>
+          <p>번역문 아래에 원문을 함께 표시해 받아쓰기와 번역을 비교할 수 있습니다. 필요 없으면 끌 수 있습니다.</p></div>
+        <div class="card"><h3>번역 음성 재생</h3>
+          <p>Gemini 엔진에서는 번역 음성을 재생할 수 있습니다. 재생하는 동안 원래 소리는 자동으로 작아집니다.</p></div>
+        <div class="card"><h3>자막 녹화</h3>
+          <p>확정된 자막을 <code>[시각] 원문 → 번역문</code> 형식의 텍스트 파일로 저장합니다. 회의록 초안으로 활용할 수 있습니다.</p></div>
+        <div class="card"><h3>자막 스타일 설정</h3>
+          <p>글꼴, 크기, 굵기, 글자색, 외곽선, 배경, 정렬, 최대 줄 수를 설정합니다. 자막을 표시할 모니터와 화면 위·가운데·아래 위치도 고를 수 있습니다.</p></div>
+        <div class="card"><h3>번역 엔진 선택</h3>
+          <p>번역 음성까지 필요하면 Google Gemini를, 자막만 보면서 화자와 언어를 정확히 구분하려면 Soniox를 선택합니다. 두 엔진 모두 제공사의 최신 모델을 자동으로 사용합니다.</p></div>
+        <div class="card"><h3>용어집</h3>
+          <p>회의 설명, 자주 나오는 이름, 정해 둔 번역을 입력하면 받아쓰기와 번역에 반영합니다. 회사명과 제품명의 오역을 줄일 수 있습니다.</p></div>
+        <div class="card"><h3>사용 요금 표시</h3>
+          <p>이번 사용 요금과 누적 요금을 화면에 표시합니다. 말이 없는 구간은 전송하지 않아 요금이 나오지 않습니다.</p></div>
       </div>
     </div>
   </section>
@@ -909,14 +909,14 @@ function renderLanding(version: string, releases: Release[]): string {
   <section>
     <div class="wrap">
       <span class="eyebrow">차이점</span>
-      <h2>설치할 게 앱 하나뿐입니다</h2>
-      <p class="lead">시스템 소리를 받으려고 가상 오디오 장치를 깔고 출력 장치를 바꾸는 준비 과정이 없습니다.</p>
+      <h2>앱 하나만 설치하면 됩니다</h2>
+      <p class="lead">시스템 소리를 캡처하려고 가상 오디오 장치를 설치하거나 출력 장치를 바꿀 필요가 없습니다.</p>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>항목</th><th>흔한 방식</th><th>Cross-liveTranslate</th></tr></thead>
           <tbody>
-            <tr><td>시스템 소리 캡처</td><td class="no">가상 오디오 장치를 따로 설치</td><td class="ok">운영체제 기능으로 바로 받음</td></tr>
-            <tr><td>기본 출력 장치</td><td class="no">가상 장치로 바꿔야 소리가 잡힘</td><td class="ok">쓰던 스피커·헤드폰 그대로</td></tr>
+            <tr><td>시스템 소리 캡처</td><td class="no">가상 오디오 장치를 따로 설치</td><td class="ok">운영체제 기능으로 직접 캡처</td></tr>
+            <tr><td>기본 출력 장치</td><td class="no">가상 장치로 바꿔야 소리 캡처 가능</td><td class="ok">기존 스피커·헤드폰 그대로 사용</td></tr>
             <tr><td>화면 녹화 권한</td><td class="no">요구하는 경우 있음</td><td class="ok">필요 없음</td></tr>
             <tr><td>지원 운영체제</td><td class="no">한쪽만 지원하는 경우가 많음</td><td class="ok">macOS와 Windows 모두</td></tr>
             <tr><td>계정</td><td class="no">회원가입·로그인 필요</td><td class="ok">계정 없음</td></tr>
@@ -929,13 +929,13 @@ function renderLanding(version: string, releases: Release[]): string {
   <section id="cost" class="alt-bg">
     <div class="wrap">
       <span class="eyebrow">비용</span>
-      <h2>앱은 무료, 번역은 본인 API 키</h2>
-      <p class="lead">숨은 결제나 구독이 없습니다. 대신 번역에 쓰이는 Google Gemini 또는 Soniox API 요금이 직접 발급받은 키로 나갑니다.</p>
+      <h2>앱은 무료, 번역 요금은 본인 API 키로 결제</h2>
+      <p class="lead">별도 결제나 구독이 없습니다. 번역에 쓰는 Google Gemini 또는 Soniox API 요금만 직접 발급받은 키 기준으로 청구됩니다.</p>
       <div class="note">
         <p><strong>1시간 어림</strong>: 앱 설정 화면 기준으로 Gemini는 약 2.2달러, Soniox는 약 0.26달러입니다.</p>
         <p><strong>Gemini 요금 기준</strong>: Gemini Live Translate는 오디오 입력 100만 토큰당 3.50달러, 오디오 출력 100만 토큰당 21.00달러입니다.</p>
-        <p><strong>알아 두실 점</strong>: Gemini는 출력 오디오를 재생하지 않아도 만들어 요금이 붙습니다. 말이 없는 구간도 마찬가지여서, 말이 있는 구간만 보내는 기능이 기본으로 켜져 있습니다.</p>
-        <p><strong>확인 방법</strong>: 앱 화면에 이번 사용분과 누적 금액이 표시됩니다. 실제 청구 금액은 Google AI Studio나 Soniox 콘솔에서 확인할 수 있습니다.</p>
+        <p><strong>참고</strong>: Gemini는 출력 오디오를 재생하지 않아도 생성·과금됩니다. 말이 없는 구간도 과금되므로, 말이 있는 구간만 전송하는 기능을 기본으로 켜 두었습니다.</p>
+        <p><strong>확인 방법</strong>: 앱 화면에 이번 사용 요금과 누적 요금이 표시됩니다. 실제 청구 금액은 Google AI Studio나 Soniox 콘솔에서 확인할 수 있습니다.</p>
       </div>
     </div>
   </section>
@@ -943,11 +943,11 @@ function renderLanding(version: string, releases: Release[]): string {
   <section>
     <div class="wrap">
       <span class="eyebrow">개인정보</span>
-      <h2>무엇이 어디로 가는지 그대로 씁니다</h2>
+      <h2>전송 정보와 저장 위치</h2>
       <ul class="plist">
-        <li><span class="mark">1</span><span><b>소리는 고른 번역 엔진(Google Gemini 또는 Soniox)으로만 전송됩니다.</b> 번역을 위해 필요한 과정입니다. 이 앱은 자체 서버를 두지 않으며, 만든 사람에게 소리나 자막이 전달되지 않습니다.</span></li>
+        <li><span class="mark">1</span><span><b>소리는 고른 번역 엔진(Google Gemini 또는 Soniox)으로만 전송됩니다.</b> 번역에 필요한 과정입니다. 이 앱은 자체 서버를 운영하지 않으며, 개발자에게 소리나 자막이 전달되지 않습니다.</span></li>
         <li><span class="mark">2</span><span><b>API 키는 운영체제 자격 증명 저장소에 보관됩니다.</b> macOS는 키체인, Windows는 자격 증명 관리자를 씁니다. 설정 파일에 평문으로 남지 않습니다.</span></li>
-        <li><span class="mark">3</span><span><b>자막 녹화 파일은 내 컴퓨터에만 남습니다.</b> 지정한 폴더에 저장되고 어디로도 올라가지 않습니다.</span></li>
+        <li><span class="mark">3</span><span><b>자막 녹화 파일은 내 컴퓨터에만 저장됩니다.</b> 지정한 폴더에 저장되고 외부로 전송되지 않습니다.</span></li>
         <li><span class="mark">4</span><span><b>계정이 없습니다.</b> 회원가입, 로그인, 사용 기록 수집이 없습니다.</span></li>
       </ul>
       <p class="dl-sub" style="margin-top:22px"><a href="/privacy">개인정보처리방침 전문 보기</a></p>
@@ -968,7 +968,7 @@ function renderLanding(version: string, releases: Release[]): string {
     <div class="wrap">
       <span class="eyebrow">릴리즈 노트</span>
       <h2>최근 업데이트</h2>
-      <p class="lead">새 버전이 나오면 이곳에 자동으로 추가됩니다. 앱은 새 버전을 스스로 확인해 알려 줍니다.</p>
+      <p class="lead">새 버전의 변경 내용이 자동으로 추가됩니다. 앱도 새 버전을 자동으로 확인해 알려 줍니다.</p>
       <div style="margin-top:22px">
       ${relHtml}
       </div>
@@ -978,8 +978,8 @@ function renderLanding(version: string, releases: Release[]): string {
 
   <section id="download" class="final">
     <div class="wrap">
-      <h2>지금 받아서 바로 써 보세요</h2>
-      <p class="lead" style="margin:0 auto">설치하고 API 키만 넣으면 됩니다. 회원가입도 결제 정보 입력도 없습니다.</p>
+      <h2>지금 내려받아 사용해 보세요</h2>
+      <p class="lead" style="margin:0 auto">설치 후 API 키만 입력하면 됩니다. 회원가입과 결제 정보 입력이 없습니다.</p>
       <div class="dl-row">
         <a class="btn-dl mac" href="/download/mac">${dlIcon}macOS용 내려받기</a>
         <a class="btn-dl win" href="/download/win">${dlIcon}Windows용 내려받기</a>
@@ -1056,16 +1056,16 @@ function renderPrivacy(): string {
   <h1>개인정보처리방침</h1>
   <p class="upd">Cross-liveTranslate · 최종 수정일 2026년 12월 8일</p>
 
-  <p>Cross-liveTranslate(이하 “이 앱”)는 계정을 만들지 않고 쓰는 프로그램입니다. 이 앱을 만든 사람은 이용자의 개인정보를 수집하거나 보관하는 서버를 운영하지 않습니다. 아래는 이 앱이 어떤 정보를 어떻게 다루는지 정리한 내용입니다.</p>
+  <p>Cross-liveTranslate(이하 “이 앱”)는 계정을 만들지 않고 쓰는 프로그램입니다. 개발자는 이용자의 개인정보를 수집하거나 보관하는 서버를 운영하지 않습니다. 아래는 이 앱이 어떤 정보를 어떻게 다루는지 정리한 내용입니다.</p>
 
   <h2>1. 수집하지 않는 정보</h2>
-  <p>이 앱은 회원가입, 로그인, 이메일 수집을 하지 않습니다. 사용 기록이나 통계를 만든 사람에게 보내지 않으며, 광고나 분석 도구를 넣지 않았습니다.</p>
+  <p>이 앱은 회원가입, 로그인, 이메일 수집을 하지 않습니다. 사용 기록이나 통계를 개발자에게 보내지 않으며, 광고나 분석 도구도 쓰지 않습니다.</p>
 
   <h2>2. 소리와 자막이 처리되는 방식</h2>
   <ul>
     <li><b>번역을 위한 전송</b>: 번역하려면 캡처한 소리를 이용자가 설정에서 고른 번역 엔진으로 보내야 합니다. 엔진은 Google의 Gemini API와 Soniox의 API 중 하나입니다. 번역 결과도 같은 경로로 돌아옵니다. 이 과정은 이용자가 직접 발급받은 API 키로 이루어집니다.</li>
     <li><b>용어집</b>: 용어집에 적은 회의 설명, 이름, 정해 둔 번역은 번역을 시작할 때 고른 엔진으로 함께 전송됩니다.</li>
-    <li><b>전송 대상</b>: 소리는 고른 엔진의 제공사(Google 또는 Soniox)에만 전달됩니다. 이 앱을 만든 사람의 서버를 거치지 않으며, 만든 사람은 소리나 자막 내용을 볼 수 없습니다.</li>
+    <li><b>전송 대상</b>: 소리는 고른 엔진의 제공사(Google 또는 Soniox)에만 전달됩니다. 개발자의 서버를 거치지 않으며, 개발자는 소리나 자막 내용을 볼 수 없습니다.</li>
     <li><b>제공사의 처리</b>: 전송된 데이터를 제공사가 어떻게 다루는지는 <a href="https://policies.google.com/privacy" rel="noopener">Google 개인정보처리방침</a>과 <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API 약관</a>, <a href="https://soniox.com/policies/privacy-policy" rel="noopener">Soniox 개인정보처리방침</a>을 따릅니다.</li>
     <li><b>앱 안에서의 보관</b>: 화면에 표시한 자막은 메모리에만 있고, 번역을 멈추거나 앱을 끄면 사라집니다.</li>
   </ul>
@@ -1093,8 +1093,8 @@ function renderPrivacy(): string {
   <h2>6. 만 14세 미만 이용자</h2>
   <p>이 앱은 만 14세 미만 이용자를 대상으로 하지 않으며, 해당 연령대의 정보를 의도적으로 수집하지 않습니다.</p>
 
-  <h2>7. 방침이 바뀔 때</h2>
-  <p>내용이 바뀌면 이 페이지에 새 내용과 수정일을 올립니다.</p>
+  <h2>7. 방침 변경</h2>
+  <p>내용이 바뀌면 이 페이지에 변경 내용과 수정일을 게시합니다.</p>
 
   <h2>8. 문의</h2>
   <p>궁금한 점은 <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>로 보내 주시거나 <a href="${REPO}/issues" rel="noopener">GitHub 이슈</a>에 남겨 주세요.</p>

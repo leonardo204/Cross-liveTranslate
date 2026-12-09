@@ -367,6 +367,7 @@ Soniox API)으로 보내야 하며, 그 통신은 이용자 본인의 API 키로
 - Wandery (사진으로 만드는 여행 기록): https://wander.zerolive.co.kr/
 - 햄찌 다이어트 (사진 한 장으로 식단 기록): https://hamzzi-diet.zerolive.co.kr/
 - zeroPlayer (상황에 맞는 인터넷 라디오·팟캐스트): https://zeroplayer.zerolive.co.kr/
+- zerodeck (아이패드 단축키 버튼 패널): https://deck.zerolive.co.kr/
 `;
 
 
